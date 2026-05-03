@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Day Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #EEF2F7;
+    --surface: #FFFFFF;
+    --surface2: #F4F7FB;
+    --border: #DDE3EC;
+    --text: #1A202C;
+    --muted: #8896A8;
+    --accent: #3B6FE8;
+    --accent-soft: #EBF0FD;
+    --free: #0E9F6E;
+    --free-soft: #E8F8F3;
+    --free-border: #B6E8D5;
+    --lunch: #D97706;
+    --lunch-soft: #FEF3C7;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; flex-direction: column; height: 100%; }
+  .screen.active { display: flex; }
+
+  /* ══════════════════════════════════════
+     TOP BAR (shared)
+  ══════════════════════════════════════ */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    flex-shrink: 0;
+    gap: 14px;
+  }
+  .topbar-left { display: flex; flex-direction: column; }
+  .day-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 0.15em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .subhead { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 1px; }
+
+  .date-switcher { display: flex; gap: 5px; }
+  .day-btn {
+    padding: 6px 11px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    color: var(--muted); font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 7px; transition: all 0.15s;
+  }
+  .day-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .day-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .btn-group { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .generate-btn {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--accent); color: white; border: none;
+    padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px;
+    transition: all 0.2s; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(59,111,232,0.25);
+  }
+  .generate-btn:hover { background: #2D5ED4; box-shadow: 0 4px 14px rgba(59,111,232,0.35); }
+
+  .dayview-btn {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--free); color: white; border: none;
+    padding: 8px 16px; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px;
+    transition: all 0.2s; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(14,159,110,0.25);
+  }
+  .dayview-btn:hover { background: #0B8A5E; box-shadow: 0 4px 14px rgba(14,159,110,0.35); }
+
+  .back-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); color: var(--text); border: 1.5px solid var(--border);
+    padding: 7px 14px; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 8px;
+    transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ══════════════════════════════════════
+     SCREEN 1 — PLANNER
+  ══════════════════════════════════════ */
+  .main {
+    display: grid; grid-template-columns: 1fr 1fr;
+    flex: 1; overflow: hidden;
+  }
+
+  .left-panel {
+    display: flex; flex-direction: column;
+    padding: 14px 18px; gap: 10px;
+    overflow: hidden; border-right: 1.5px solid var(--border);
+    background: var(--bg);
+  }
+
+  .intention-box {
+    background: var(--accent-soft); border: 1.5px solid #C5D5F8;
+    border-radius: 10px; padding: 9px 14px; flex-shrink: 0;
+  }
+  .intention-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase;
+    font-weight: 500; margin-bottom: 3px;
+  }
+  .intention-input {
+    width: 100%; background: transparent; border: none;
+    color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px; font-weight: 500; outline: none;
+  }
+  .intention-input::placeholder { color: #8BAAE8; font-weight: 400; }
+
+  .planner { display: flex; flex-direction: column; gap: 9px; flex: 1; overflow: hidden; }
+
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--muted); gap: 7px; font-size: 14px; text-align: center;
+  }
+  .empty-state .icon { font-size: 30px; }
+
+  .slot-card {
+    background: var(--surface);
+    border: 2px solid var(--free-border); border-left: 5px solid var(--free);
+    border-radius: 10px; overflow: hidden; flex-shrink: 0;
+    animation: slideIn 0.22s ease both;
+    box-shadow: 0 2px 8px rgba(14,159,110,0.08);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .slot-card:nth-child(1) { animation-delay: 0.00s; }
+  .slot-card:nth-child(2) { animation-delay: 0.05s; }
+  .slot-card:nth-child(3) { animation-delay: 0.10s; }
+  .slot-card:nth-child(4) { animation-delay: 0.15s; }
+
+  .slot-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; background: var(--free-soft);
+    border-bottom: 1.5px solid var(--free-border);
+  }
+  .slot-time { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--free); font-weight: 600; }
+  .slot-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--free); background: white; padding: 3px 9px;
+    border-radius: 20px; border: 1px solid var(--free-border); font-weight: 500;
+  }
+  .slot-body { padding: 9px 14px 10px; }
+
+  .task-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 7px; border-radius: 7px;
+    transition: background 0.12s; margin-bottom: 3px;
+  }
+  .task-row:hover { background: var(--free-soft); }
+
+  .check {
+    width: 19px; height: 19px; border: 2px solid var(--border);
+    border-radius: 6px; flex-shrink: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: white; transition: all 0.15s;
+  }
+  .check:hover { border-color: var(--free); }
+  .check.done { background: var(--free); border-color: var(--free); }
+  .check.done::after { content: '✓'; color: white; font-size: 11px; font-weight: 800; }
+
+  .task-text {
+    flex: 1; background: transparent; border: none;
+    color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px; font-weight: 500; outline: none;
+  }
+  .task-text::placeholder { color: var(--muted); font-weight: 400; }
+
+  .add-btn {
+    background: none; border: 1.5px dashed var(--free-border);
+    color: var(--free); font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px; font-weight: 600; padding: 5px 11px;
+    cursor: pointer; border-radius: 6px; width: 100%;
+    transition: all 0.15s; text-align: left; margin-top: 2px;
+  }
+  .add-btn:hover { border-color: var(--free); background: var(--free-soft); }
+
+  /* RIGHT TIMELINE */
+  .right-panel {
+    display: flex; flex-direction: column;
+    padding: 14px 16px; overflow: hidden; background: var(--surface);
+  }
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase;
+    margin-bottom: 8px; flex-shrink: 0;
+  }
+  .timeline { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow: hidden; }
+  .tl-row { display: flex; gap: 6px; align-items: stretch; flex: 1; min-height: 0; }
+  .tl-time {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--muted); width: 38px; flex-shrink: 0;
+    text-align: right; padding-top: 3px;
+  }
+  .tl-bar {
+    flex: 1; border-radius: 5px; display: flex; align-items: center;
+    padding: 0 11px; font-size: 13px; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tl-bar.busy  { background: #EEF2F7; color: #C2CEDD; border: 1px solid #E2E8F0; }
+  .tl-bar.free  { background: #0E9F6E; color: white; font-weight: 700; box-shadow: 0 1px 4px rgba(14,159,110,0.25); }
+  .tl-bar.lunch { background: #FEF3C7; color: #B45309; font-weight: 600; border: 1px solid #FDE68A; }
+
+  /* ══════════════════════════════════════
+     SCREEN 2 — DAY VIEW
+  ══════════════════════════════════════ */
+  .dayview-main {
+    flex: 1; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px 40px; gap: 12px;
+  }
+
+  .dayview-intention {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px; font-style: italic; color: var(--muted);
+    flex-shrink: 0; text-align: center; width: 100%; max-width: 700px;
+  }
+  .dayview-intention strong { color: var(--accent); font-style: normal; font-size: 10px;
+    letter-spacing: 0.15em; text-transform: uppercase; display: block; margin-bottom: 3px; font-weight: 600; }
+
+  /* The visual schedule grid */
+  .schedule-grid {
+    width: 100%; max-width: 700px;
+    flex: 1; display: flex; overflow: hidden; gap: 0;
+    border: 1.5px solid var(--border); border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .time-col {
+    width: 60px; flex-shrink: 0;
+    background: var(--surface2);
+    border-right: 1.5px solid var(--border);
+    display: flex; flex-direction: column;
+    padding-top: 0;
+  }
+
+  .time-tick {
+    flex: 1; display: flex; align-items: flex-start;
+    padding: 5px 8px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+  }
+  .time-tick:first-child { border-top: none; }
+
+  .blocks-col {
+    flex: 1; display: flex; flex-direction: column;
+  }
+
+  .dv-block {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; padding: 6px 16px;
+    border-top: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    transition: background 0.15s;
+  }
+  .dv-block:first-child { border-top: none; }
+
+  .dv-block.busy  { background: #F8FAFC; }
+  .dv-block.free  { background: var(--free-soft); border-left: 5px solid var(--free); }
+  .dv-block.lunch { background: var(--lunch-soft); border-left: 5px solid var(--lunch); }
+
+  .dv-label {
+    font-size: 13px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dv-block.busy .dv-label   { color: #A0AEBA; }
+  .dv-block.free .dv-label   { color: var(--free); }
+  .dv-block.lunch .dv-label  { color: var(--lunch); }
+
+  .dv-tasks {
+    display: flex; flex-direction: column; gap: 2px; margin-top: 4px;
+  }
+
+  .dv-task {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 13px; color: var(--text); font-weight: 500;
+    line-height: 1.3;
+  }
+  .dv-task.done-task { text-decoration: line-through; color: var(--muted); }
+  .dv-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--free); flex-shrink: 0;
+  }
+  .dv-task.done-task .dv-dot { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN 1: PLANNER ══ -->
+<div class="screen active" id="screen1">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="day-label" id="dayLabel">— LOADING —</div>
+      <h1>My Day</h1>
+      <div class="subhead" id="dateSubhead">—</div>
+    </div>
+    <div class="date-switcher" id="daySwitcher"></div>
+    <div class="btn-group">
+      <button class="generate-btn" onclick="generate()">⚡ Generate Plan</button>
+      <button class="dayview-btn" onclick="showDayView()">📅 Day View</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left-panel">
+      <div class="intention-box">
+        <div class="intention-label">Intention for today</div>
+        <input class="intention-input" id="intentionInput" placeholder="What would make today a success?" />
+      </div>
+      <div class="planner" id="planner">
+        <div class="empty-state">
+          <div class="icon">🗓️</div>
+          <div>Click <strong>Generate Plan</strong><br>to load your free slots</div>
+        </div>
+      </div>
+    </div>
+    <div class="right-panel">
+      <div class="panel-title">Today at a glance</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN 2: DAY VIEW ══ -->
+<div class="screen" id="screen2">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="day-label" id="dv-dayLabel">—</div>
+      <h1>Day View</h1>
+      <div class="subhead" id="dv-dateSubhead">—</div>
+    </div>
+    <button class="back-btn" onclick="showPlanner()">← Back to Planner</button>
+  </div>
+
+  <div class="dayview-main">
+    <div class="dayview-intention" id="dv-intention"></div>
+    <div class="schedule-grid">
+      <div class="time-col" id="dv-timecol"></div>
+      <div class="blocks-col" id="dv-blocks"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const schedule = {
+  1: {
+    label: 'Monday',
+    blocks: [
+      { time: '07:30', end: '08:00', label: '', type: 'free' },
+      { time: '08:00', end: '09:00', label: '1.2 Ashley (maths)', type: 'busy' },
+      { time: '09:00', end: '09:30', label: 'Zyran', type: 'busy' },
+      { time: '09:30', end: '10:00', label: 'Phonics (Ethan)', type: 'busy' },
+      { time: '10:00', end: '10:30', label: 'Joe with Noah', type: 'busy' },
+      { time: '10:30', end: '11:30', label: 'B1.4 Benno (maths)', type: 'busy' },
+      { time: '11:30', end: '12:00', label: 'LUNCH', type: 'lunch' },
+      { time: '12:00', end: '13:00', label: '', type: 'free' },
+      { time: '13:00', end: '13:30', label: 'Duty', type: 'busy' },
+      { time: '13:30', end: '14:00', label: '', type: 'free' },
+      { time: '14:00', end: '14:30', label: 'Zyran', type: 'busy' },
+      { time: '14:30', end: '16:00', label: '', type: 'free' },
+    ],
+    freeSlots: [
+      { start: '07:30', end: '08:00', label: 'Pre-school' },
+      { start: '12:00', end: '13:00', label: 'Midday' },
+      { start: '13:30', end: '14:00', label: 'Short window' },
+      { start: '14:30', end: '16:00', label: 'Afternoon' },
+    ]
+  },
+  2: {
+    label: 'Tuesday',
+    blocks: [
+      { time: '07:30', end: '08:00', label: '', type: 'free' },
+      { time: '08:00', end: '09:00', label: '1.2 Ashley (IC)', type: 'busy' },
+      { time: '09:00', end: '09:30', label: 'Zyran', type: 'busy' },
+      { time: '09:30', end: '10:00', label: 'Phonics (Ethan)', type: 'busy' },
+      { time: '10:00', end: '10:30', label: 'Noah', type: 'busy' },
+      { time: '10:30', end: '11:30', label: 'B1.4 Ethan (Lit)', type: 'busy' },
+      { time: '11:30', end: '12:00', label: 'LUNCH', type: 'lunch' },
+      { time: '12:00', end: '13:00', label: '', type: 'free' },
+      { time: '13:00', end: '13:30', label: 'Duty', type: 'busy' },
+      { time: '13:30', end: '14:00', label: 'Zyran', type: 'busy' },
+      { time: '14:00', end: '14:30', label: '', type: 'free' },
+      { time: '14:30', end: '15:00', label: 'TB with LL/SW', type: 'busy' },
+      { time: '15:00', end: '16:00', label: '', type: 'free' },
+    ],
+    freeSlots: [
+      { start: '07:30', end: '08:00', label: 'Pre-school' },
+      { start: '12:00', end: '13:00', label: 'Midday' },
+      { start: '14:00', end: '14:30', label: 'Short window' },
+      { start: '15:00', end: '16:00', label: 'End of day' },
+    ]
+  },
+  3: {
+    label: 'Wednesday',
+    blocks: [
+      { time: '07:30', end: '08:00', label: '', type: 'free' },
+      { time: '08:00', end: '09:00', label: 'B1.4 Ethan (Lit)', type: 'busy' },
+      { time: '09:00', end: '09:30', label: 'Zyran', type: 'busy' },
+      { time: '09:30', end: '10:00', label: 'Phonics (Ethan)', type: 'busy' },
+      { time: '10:00', end: '10:30', label: 'Noah', type: 'busy' },
+      { time: '10:30', end: '11:30', label: '1.2 Ashley (maths)', type: 'busy' },
+      { time: '11:30', end: '12:00', label: 'LUNCH', type: 'lunch' },
+      { time: '12:00', end: '13:00', label: '', type: 'free' },
+      { time: '13:00', end: '13:30', label: 'Duty', type: 'busy' },
+      { time: '13:30', end: '14:00', label: '', type: 'free' },
+      { time: '14:00', end: '14:30', label: 'Zyran', type: 'busy' },
+      { time: '14:30', end: '16:00', label: '', type: 'free' },
+    ],
+    freeSlots: [
+      { start: '07:30', end: '08:00', label: 'Pre-school' },
+      { start: '12:00', end: '13:00', label: 'Midday' },
+      { start: '13:30', end: '14:00', label: 'Short window' },
+      { start: '14:30', end: '16:00', label: 'Afternoon' },
+    ]
+  },
+  4: {
+    label: 'Thursday',
+    blocks: [
+      { time: '07:30', end: '08:00', label: '', type: 'free' },
+      { time: '08:00', end: '09:00', label: '1.2 Ashley (IC)', type: 'busy' },
+      { time: '09:00', end: '09:30', label: 'Zyran', type: 'busy' },
+      { time: '09:30', end: '10:00', label: 'Phonics (Ethan)', type: 'busy' },
+      { time: '10:00', end: '10:30', label: 'Noah', type: 'busy' },
+      { time: '10:30', end: '11:30', label: '', type: 'free' },
+      { time: '11:30', end: '12:00', label: 'LUNCH', type: 'lunch' },
+      { time: '12:00', end: '13:00', label: '', type: 'free' },
+      { time: '13:00', end: '14:00', label: 'B1.1 Felix (maths)', type: 'busy' },
+      { time: '14:00', end: '14:30', label: 'Zyran', type: 'busy' },
+      { time: '14:30', end: '16:00', label: '', type: 'free' },
+    ],
+    freeSlots: [
+      { start: '07:30', end: '08:00', label: 'Pre-school' },
+      { start: '10:30', end: '11:30', label: 'Mid-morning' },
+      { start: '12:00', end: '13:00', label: 'Midday' },
+      { start: '14:30', end: '16:00', label: 'Afternoon' },
+    ]
+  },
+  5: {
+    label: 'Friday',
+    blocks: [
+      { time: '07:45', end: '08:30', label: 'Dep Meeting', type: 'busy' },
+      { time: '08:30', end: '09:00', label: '', type: 'free' },
+      { time: '09:00', end: '09:30', label: 'Zyran', type: 'busy' },
+      { time: '09:30', end: '10:00', label: 'Phonics (Ethan)', type: 'busy' },
+      { time: '10:00', end: '10:30', label: 'Noah', type: 'busy' },
+      { time: '10:30', end: '11:30', label: 'B1.1 Felix (maths)', type: 'busy' },
+      { time: '11:30', end: '12:00', label: 'LUNCH', type: 'lunch' },
+      { time: '12:00', end: '13:00', label: '', type: 'free' },
+      { time: '13:00', end: '13:30', label: '1.2 Ashley (IC)', type: 'busy' },
+      { time: '13:30', end: '14:00', label: '', type: 'free' },
+      { time: '14:00', end: '14:30', label: 'Zyran', type: 'busy' },
+      { time: '14:30', end: '15:00', label: '', type: 'free' },
+      { time: '15:00', end: '16:00', label: 'DUTY', type: 'busy' },
+    ],
+    freeSlots: [
+      { start: '08:30', end: '09:00', label: 'Post-meeting' },
+      { start: '12:00', end: '13:00', label: 'Midday' },
+      { start: '13:30', end: '14:00', label: 'Short window' },
+      { start: '14:30', end: '15:00', label: 'Pre-duty' },
+    ]
+  }
+};
+
+const placeholders = [
+  'Prep materials for session…',
+  'Write observation notes…',
+  'Update student tracker…',
+  'Email / follow-up…',
+  'Review IEP goals…',
+  'Planning & admin…',
+];
+
+let selectedDay = 1;
+let generated = false;
+
+// ── INIT ──────────────────────────────────────────────────────────
+function init() {
+  const now = new Date();
+  const dow = now.getDay();
+  selectedDay = (dow >= 1 && dow <= 5) ? dow : 1;
+
+  const dateStr = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('dateSubhead').textContent = dateStr;
+  document.getElementById('dv-dateSubhead').textContent = dateStr;
+
+  const switcher = document.getElementById('daySwitcher');
+  [1,2,3,4,5].forEach(d => {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn' + (d === selectedDay ? ' active' : '');
+    btn.textContent = schedule[d].label.slice(0,3).toUpperCase();
+    btn.onclick = () => {
+      selectedDay = d;
+      document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('dayLabel').textContent = `— ${schedule[d].label.toUpperCase()} —`;
+      generate();
+    };
+    switcher.appendChild(btn);
+  });
+
+  document.getElementById('dayLabel').textContent = `— ${schedule[selectedDay].label.toUpperCase()} —`;
+  renderTimeline(schedule[selectedDay]);
+}
+
+// ── SCREEN SWITCHING ──────────────────────────────────────────────
+function showDayView() {
+  if (!generated) { generate(); }
+  buildDayView();
+  document.getElementById('screen1').classList.remove('active');
+  document.getElementById('screen2').classList.add('active');
+}
+
+function showPlanner() {
+  document.getElementById('screen2').classList.remove('active');
+  document.getElementById('screen1').classList.add('active');
+}
+
+// ── GENERATE PLAN ─────────────────────────────────────────────────
+function generate() {
+  generated = true;
+  const day = schedule[selectedDay];
+  renderTimeline(day);
+
+  const planner = document.getElementById('planner');
+  planner.innerHTML = '';
+
+  day.freeSlots.forEach((slot, i) => {
+    const mins = getDuration(slot.start, slot.end);
+    const card = document.createElement('div');
+    card.className = 'slot-card';
+    card.dataset.slotIndex = i;
+    card.style.animationDelay = (i * 0.06) + 's';
+    card.innerHTML = `
+      <div class="slot-header">
+        <span class="slot-time">● ${slot.start}–${slot.end}</span>
+        <span class="slot-tag">${mins}min · ${slot.label}</span>
+      </div>
+      <div class="slot-body">
+        <div class="task-row">
+          <div class="check" onclick="toggleCheck(this)"></div>
+          <input class="task-text" placeholder="${placeholders[i % placeholders.length]}" />
+        </div>
+        <button class="add-btn" onclick="addTask(this)">+ add task</button>
+      </div>
+    `;
+    planner.appendChild(card);
+  });
+}
+
+function addTask(btn) {
+  const body = btn.closest('.slot-body');
+  const row = document.createElement('div');
+  row.className = 'task-row';
+  row.innerHTML = `
+    <div class="check" onclick="toggleCheck(this)"></div>
+    <input class="task-text" placeholder="New task…" />
+  `;
+  body.insertBefore(row, btn);
+  row.querySelector('input').focus();
+}
+
+function toggleCheck(el) {
+  el.classList.toggle('done');
+  const inp = el.nextElementSibling;
+  if (inp) {
+    inp.style.textDecoration = el.classList.contains('done') ? 'line-through' : '';
+    inp.style.color = el.classList.contains('done') ? 'var(--muted)' : '';
+  }
+}
+
+// ── TIMELINE (screen 1 right panel) ──────────────────────────────
+function renderTimeline(day) {
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+  day.blocks.forEach(block => {
+    const row = document.createElement('div');
+    row.className = 'tl-row';
+    const t = document.createElement('div');
+    t.className = 'tl-time';
+    t.textContent = block.time;
+    const bar = document.createElement('div');
+    bar.className = `tl-bar ${block.type}`;
+    bar.textContent = block.type === 'free' ? '· free ·' : block.label;
+    row.appendChild(t);
+    row.appendChild(bar);
+    timeline.appendChild(row);
+  });
+}
+
+// ── DAY VIEW (screen 2) ───────────────────────────────────────────
+function buildDayView() {
+  const day = schedule[selectedDay];
+  document.getElementById('dv-dayLabel').textContent = `— ${day.label.toUpperCase()} —`;
+
+  // Intention
+  const intentionVal = document.getElementById('intentionInput').value;
+  const dvInt = document.getElementById('dv-intention');
+  if (intentionVal.trim()) {
+    dvInt.innerHTML = `<strong>Today's intention</strong>${intentionVal}`;
+    dvInt.style.display = 'block';
+  } else {
+    dvInt.style.display = 'none';
+  }
+
+  // Collect tasks per free slot
+  const cards = document.querySelectorAll('#planner .slot-card');
+  const tasksBySlot = {};
+  cards.forEach((card, i) => {
+    const rows = card.querySelectorAll('.task-row');
+    tasksBySlot[i] = [];
+    rows.forEach(row => {
+      const inp = row.querySelector('input');
+      const chk = row.querySelector('.check');
+      if (inp && inp.value.trim()) {
+        tasksBySlot[i].push({ text: inp.value.trim(), done: chk.classList.contains('done') });
+      }
+    });
+  });
+
+  // Match free slot index to blocks
+  const freeSlots = day.freeSlots;
+  function getFreeSlotIndex(block) {
+    return freeSlots.findIndex(s => s.start === block.time);
+  }
+
+  // Build visual schedule
+  const timecol = document.getElementById('dv-timecol');
+  const blockscol = document.getElementById('dv-blocks');
+  timecol.innerHTML = '';
+  blockscol.innerHTML = '';
+
+  // Calculate total minutes for proportional sizing
+  const allTimes = day.blocks.map(b => toMins(b.time));
+  const lastEnd = toMins(day.blocks[day.blocks.length - 1].end);
+  const totalMins = lastEnd - allTimes[0];
+
+  day.blocks.forEach((block, idx) => {
+    const blockMins = toMins(block.end) - toMins(block.time);
+    const heightPct = (blockMins / totalMins) * 100;
+
+    // Time tick
+    const tick = document.createElement('div');
+    tick.className = 'time-tick';
+    tick.style.flex = `0 0 ${heightPct}%`;
+    tick.textContent = block.time;
+    timecol.appendChild(tick);
+
+    // Block
+    const dv = document.createElement('div');
+    dv.className = `dv-block ${block.type}`;
+    dv.style.flex = `0 0 ${heightPct}%`;
+
+    const slotIdx = getFreeSlotIndex(block);
+    const tasks = (slotIdx >= 0 && tasksBySlot[slotIdx]) ? tasksBySlot[slotIdx] : [];
+
+    let labelText = block.type === 'free'
+      ? (freeSlots[slotIdx] ? `🟢 Free · ${freeSlots[slotIdx].label}` : '🟢 Free')
+      : block.type === 'lunch' ? '🍽 Lunch' : block.label;
+
+    dv.innerHTML = `<div class="dv-label">${labelText}</div>` +
+      (tasks.length ? `<div class="dv-tasks">` +
+        tasks.map(t => `<div class="dv-task${t.done ? ' done-task' : ''}">
+          <div class="dv-dot"></div>${t.text}</div>`).join('') +
+        `</div>` : '');
+
+    blockscol.appendChild(dv);
+  });
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function toMins(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function getDuration(start, end) {
+  return toMins(end) - toMins(start);
+}
+
+init();
+</script>
+</body>
+</html>
